@@ -1,0 +1,19 @@
+---
+# site.yml - Playbook maître du projet Starfleet
+# Déploiement complet et sécurisé d'une application web sur les webservers :
+#   1. Hardening complet (rôle hardening_base)
+#   2. Filebeat pour la collecte de logs (rôle filebeat_role)
+#   3. Application web Nginx en HTTPS (rôle webapp)
+#
+# Lancement :
+#   ansible-playbook site.yml --ask-vault-pass
+
+- name: Déploiement sécurisé complet - Starfleet
+  hosts: webservers
+  become: true
+  vars:
+    ansible_admin_password_hash: "$6$rounds=656000$exampleSaltValue$REMPLACE_MOI_PAR_UN_VRAI_HASH"
+  roles:
+    - hardening_base
+    - filebeat_role
+    - webapp

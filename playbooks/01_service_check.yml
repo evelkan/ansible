@@ -1,0 +1,18 @@
+---
+# Job 1.5a - Vérifie l'état d'un service sur toutes les cibles
+- name: Vérifier l'état des services
+  hosts: all_servers
+  become: true
+  vars:
+    service_to_check: ssh   # sshd sur RedHat/CentOS, ssh sur Debian/Ubuntu
+  tasks:
+    - name: Récupérer le statut du service SSH
+      ansible.builtin.service_facts:
+
+    - name: Afficher le statut détecté
+      ansible.builtin.debug:
+        msg: >
+          {{ inventory_hostname }} :
+          {{ ansible_facts.services['ssh.service'].state
+             | default(ansible_facts.services['sshd.service'].state)
+             | default('service non trouvé') }}

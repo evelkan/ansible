@@ -1,0 +1,44 @@
+---
+# Job 4.1 - Déploiement basique de Suricata (IDS/IPS)
+- name: Installer et configurer Suricata
+  hosts: monitoring
+  become: true
+  vars:
+    monitored_interface: eth0   # adapte à ton interface réelle (ip a)
+  tasks:
+    - name: Installer Suricata (Debian/Ubuntu)
+      ansible.builtin.apt:
+        name: suricata
+        state: present
+        update_cache: true
+      when: ansible_facts['os_family'] == "Debian"
+
+    - name: Installer Suricata (RedHat/Rocky - dépôt EPEL requis)
+      ansible.builtin.yum:
+        name: suricata
+        state: present
+      when: ansible_facts['os_family'] == "RedHat"
+
+    - name: Définir l'interface surveillée
+      ansible.builtin.lineinfile:
+        path: /etc/default/suricata
+        regexp: '^IFACE='
+        line: "IFACE={{ monitored_interface }}"
+      when: ansible_facts['os_family'] == "Debian"
+
+    - name: Activer les règles de base (mode IDS)
+      ansible.builtin.lineinfile:
+        path: /etc/suricata/suricata.yaml
+        regexp: '^default-rule-path:'
+        line: 'default-rule-path: /var/lib/suricata/rules'
+
+    - name: Mettre à jour les règles Suricata
+      ansible.builtin.command: suricata-update
+      changed_when: true
+      failed_when: false   # nécessite un accès internet, on tolère l'échec en labo isolé
+
+    - name: Démarrer et activer Suricata
+      ansible.builtin.systemd:
+        name: suricata
+        state: started
+        enabled: true

@@ -1,0 +1,9 @@
+---
+- name: Redémarrer SSH
+  ansible.builtin.service:
+    name: "{{ 'sshd' if ansible_facts['os_family'] == 'RedHat' else 'ssh' }}"
+    state: restarted
+
+- name: Appliquer sysctl
+  ansible.builtin.command: sysctl --system
+  changed_when: true

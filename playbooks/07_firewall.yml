@@ -1,0 +1,46 @@
+---
+# Job 2.3 - Configuration du pare-feu UFW
+- name: Configurer le pare-feu
+  hosts: all_servers
+  become: true
+  vars:
+    new_ssh_port: "{{ new_ssh_port | default(2002) }}"
+  tasks:
+    - name: Installer ufw (Debian/Ubuntu)
+      ansible.builtin.apt:
+        name: ufw
+        state: present
+        update_cache: true
+      when: ansible_facts['os_family'] == "Debian"
+
+    - name: Politique par défaut - refuser tout le trafic entrant
+      community.general.ufw:
+        direction: incoming
+        policy: deny
+
+    - name: Politique par défaut - autoriser tout le trafic sortant
+      community.general.ufw:
+        direction: outgoing
+        policy: allow
+
+    - name: Autoriser le port SSH custom
+      community.general.ufw:
+        rule: allow
+        port: "{{ new_ssh_port | string }}"
+        proto: tcp
+
+    - name: Autoriser HTTP (80)
+      community.general.ufw:
+        rule: allow
+        port: '80'
+        proto: tcp
+
+    - name: Autoriser HTTPS (443)
+      community.general.ufw:
+        rule: allow
+        port: '443'
+        proto: tcp
+
+    - name: Activer le pare-feu
+      community.general.ufw:
+        state: enabled

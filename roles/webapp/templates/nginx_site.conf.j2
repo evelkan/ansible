@@ -1,0 +1,23 @@
+server {
+    listen 80;
+    server_name {{ inventory_hostname }};
+    return 301 https://$host$request_uri;
+}
+
+server {
+    listen 443 ssl;
+    server_name {{ inventory_hostname }};
+
+    ssl_certificate     /etc/nginx/ssl/selfsigned.crt;
+    ssl_certificate_key /etc/nginx/ssl/selfsigned.key;
+
+    root /var/www/starfleet;
+    index index.html;
+
+    access_log /var/log/nginx/starfleet_access.log;
+    error_log  /var/log/nginx/starfleet_error.log;
+
+    location / {
+        try_files $uri $uri/ =404;
+    }
+}

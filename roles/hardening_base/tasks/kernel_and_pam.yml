@@ -1,0 +1,38 @@
+---
+- name: Durcissement noyau et politiques de mot de passe
+  block:
+    - name: Déployer les paramètres sysctl de durcissement
+      ansible.builtin.template:
+        src: 99-hardening.conf.j2
+        dest: /etc/sysctl.d/99-hardening.conf
+        owner: root
+        group: root
+        mode: '0644'
+      notify: Appliquer sysctl
+
+    - name: Longueur minimale des mots de passe (login.defs)
+      ansible.builtin.lineinfile:
+        path: /etc/login.defs
+        regexp: '^PASS_MIN_LEN'
+        line: 'PASS_MIN_LEN   12'
+
+    - name: Expiration maximale des mots de passe (login.defs)
+      ansible.builtin.lineinfile:
+        path: /etc/login.defs
+        regexp: '^PASS_MAX_DAYS'
+        line: 'PASS_MAX_DAYS   90'
+
+    - name: Installer libpam-pwquality (Debian/Ubuntu)
+      ansible.builtin.apt:
+        name: libpam-pwquality
+        state: present
+      when: ansible_facts['os_family'] == "Debian"
+
+    - name: Complexité et historique des mots de passe (PAM)
+      ansible.builtin.lineinfile:
+        path: /etc/pam.d/common-password
+        regexp: '^password\s+requisite\s+pam_pwquality\.so'
+        line: 'password requisite pam_pwquality.so retry=3 minlen=12 difok=3 remember=5'
+        insertafter: '^password\s+\[success=1'
+      when: ansible_facts['os_family'] == "Debian"
+  tags: [kernel, pam]

@@ -1,0 +1,29 @@
+---
+# Job 2.1b - Crée un utilisateur admin dédié avec mot de passe haché
+- name: Créer l'utilisateur ansible_admin
+  hosts: all_servers
+  become: true
+  vars:
+    ansible_admin_user: "{{ ansible_admin_user | default('ansible_admin') }}"
+    # Génère ce hash avec :
+    # mkpasswd --method=sha-512 'MonMotDePasse'
+    ansible_admin_password_hash: "$6$rounds=656000$exampleSaltValue$REMPLACE_MOI_PAR_UN_VRAI_HASH"
+  tasks:
+    - name: Détecter le groupe sudo/wheel disponible
+      ansible.builtin.set_fact:
+        admin_group: "{{ 'wheel' if ansible_facts['os_family'] == 'RedHat' else 'sudo' }}"
+
+    - name: Créer l'utilisateur avec mot de passe haché
+      ansible.builtin.user:
+        name: "{{ ansible_admin_user }}"
+        password: "{{ ansible_admin_password_hash }}"
+        groups: "{{ admin_group }}"
+        append: true
+        shell: /bin/bash
+        create_home: true
+
+    - name: Ajouter la clé publique du contrôleur pour cet utilisateur
+      ansible.posix.authorized_key:
+        user: "{{ ansible_admin_user }}"
+        key: "{{ lookup('file', '~/.ssh/ansible_key.pub') }}"
+        state: present

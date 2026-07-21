@@ -1,0 +1,11 @@
+# Fichier généré par Ansible - NE PAS MODIFIER MANUELLEMENT
+# Managed node: {{ inventory_hostname }}
+
+Port {{ new_ssh_port }}
+PermitRootLogin no
+PasswordAuthentication no
+PubkeyAuthentication yes
+X11Forwarding no
+ChallengeResponseAuthentication no
+UsePAM yes
+Subsystem sftp /usr/lib/openssh/sftp-server

@@ -1,0 +1,14 @@
+---
+# Job 4.4 - Gestion des faits (facts)
+- name: Collecter et afficher des faits spécifiques
+  hosts: all_servers
+  gather_facts: true
+  tasks:
+    - name: Afficher un résumé système par hôte
+      ansible.builtin.debug:
+        msg: >
+          {{ inventory_hostname }} :
+          OS={{ ansible_facts['distribution'] }} {{ ansible_facts['distribution_version'] }},
+          RAM={{ (ansible_facts['memtotal_mb'] / 1024) | round(1) }} Go,
+          CPU={{ ansible_facts['processor_vcpus'] }} vCPU,
+          IP={{ ansible_facts['default_ipv4']['address'] | default('N/A') }}

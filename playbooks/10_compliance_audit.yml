@@ -1,0 +1,47 @@
+---
+# Job 3.2 - Audit de conformité basique
+- name: Audit de conformité
+  hosts: all_servers
+  become: true
+  vars:
+    critical_files:
+      - /etc/passwd
+      - /etc/shadow
+      - /etc/sudoers
+      - /etc/ssh/sshd_config
+  tasks:
+    - name: Vérifier l'existence et les permissions des fichiers critiques
+      ansible.builtin.stat:
+        path: "{{ item }}"
+      loop: "{{ critical_files }}"
+      register: critical_files_stat
+
+    - name: Afficher les permissions relevées
+      ansible.builtin.debug:
+        msg: >
+          {{ item.item }} -> existe: {{ item.stat.exists }},
+          mode: {{ item.stat.mode | default('N/A') }},
+          owner: {{ item.stat.pw_name | default('N/A') }}
+      loop: "{{ critical_files_stat.results }}"
+
+    - name: Détecter les utilisateurs avec un mot de passe vide
+      ansible.builtin.shell: |
+        awk -F: '($2 == "" ) { print $1 }' /etc/shadow
+      register: empty_password_users
+      changed_when: false
+
+    - name: Alerter si des mots de passe vides sont trouvés
+      ansible.builtin.debug:
+        msg: "ATTENTION - comptes sans mot de passe : {{ empty_password_users.stdout_lines }}"
+      when: empty_password_users.stdout_lines | length > 0
+
+    - name: Rechercher les répertoires avec permissions 777 (sous /etc et /home)
+      ansible.builtin.shell: |
+        find /etc /home -maxdepth 4 -type d -perm -0002 2>/dev/null
+      register: world_writable_dirs
+      changed_when: false
+
+    - name: Afficher les répertoires trop permissifs trouvés
+      ansible.builtin.debug:
+        msg: "Répertoires world-writable détectés : {{ world_writable_dirs.stdout_lines }}"
+      when: world_writable_dirs.stdout_lines | length > 0

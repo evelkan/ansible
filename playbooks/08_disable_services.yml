@@ -1,0 +1,28 @@
+---
+# Job 2.4 - Désactivation des services inutiles sur une machine serveur
+# Justification :
+#   - cups         : gestion d'imprimantes, inutile sur un serveur headless
+#   - avahi-daemon : découverte réseau mDNS/Bonjour, surface d'attaque inutile
+#   - bluetooth    : quasi jamais utile sur un serveur
+# On vérifie l'existence du service avant d'agir pour rester idempotent
+# et ne pas faire planter le playbook si le service est absent.
+- name: Désactiver les services non essentiels
+  hosts: all_servers
+  become: true
+  vars:
+    services_to_disable:
+      - cups
+      - avahi-daemon
+      - bluetooth
+  tasks:
+    - name: Récupérer la liste des services connus du système
+      ansible.builtin.service_facts:
+
+    - name: Arrêter et désactiver les services présents
+      ansible.builtin.systemd:
+        name: "{{ item }}"
+        state: stopped
+        enabled: false
+        masked: true
+      loop: "{{ services_to_disable }}"
+      when: "(item + '.service') in ansible_facts.services"

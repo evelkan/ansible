@@ -1,0 +1,74 @@
+---
+- name: Installation et déploiement de Nginx
+  block:
+    - name: Installer Nginx (Debian/Ubuntu)
+      ansible.builtin.apt:
+        name: nginx
+        state: present
+        update_cache: true
+      when: ansible_facts['os_family'] == "Debian"
+
+    - name: Installer Nginx (RedHat/Rocky)
+      ansible.builtin.yum:
+        name: nginx
+        state: present
+      when: ansible_facts['os_family'] == "RedHat"
+
+    - name: Créer le répertoire web
+      ansible.builtin.file:
+        path: /var/www/starfleet
+        state: directory
+        owner: www-data
+        mode: '0755'
+
+    - name: Déployer la page HTML statique
+      ansible.builtin.template:
+        src: index.html.j2
+        dest: /var/www/starfleet/index.html
+        mode: '0644'
+
+    - name: Créer le répertoire pour le certificat auto-signé
+      ansible.builtin.file:
+        path: /etc/nginx/ssl
+        state: directory
+        mode: '0700'
+
+    - name: Générer une clé privée pour le certificat auto-signé
+      community.crypto.openssl_privatekey:
+        path: /etc/nginx/ssl/selfsigned.key
+        size: 2048
+
+    - name: Générer une demande de certificat (CSR)
+      community.crypto.openssl_csr:
+        path: /etc/nginx/ssl/selfsigned.csr
+        privatekey_path: /etc/nginx/ssl/selfsigned.key
+        common_name: "{{ inventory_hostname }}"
+
+    - name: Générer le certificat auto-signé
+      community.crypto.x509_certificate:
+        path: /etc/nginx/ssl/selfsigned.crt
+        privatekey_path: /etc/nginx/ssl/selfsigned.key
+        csr_path: /etc/nginx/ssl/selfsigned.csr
+        provider: selfsigned
+
+    - name: Déployer le virtual host Nginx
+      ansible.builtin.template:
+        src: nginx_site.conf.j2
+        dest: /etc/nginx/sites-available/starfleet.conf
+        mode: '0644'
+      notify: Redémarrer nginx
+
+    - name: Activer le virtual host
+      ansible.builtin.file:
+        src: /etc/nginx/sites-available/starfleet.conf
+        dest: /etc/nginx/sites-enabled/starfleet.conf
+        state: link
+      notify: Redémarrer nginx
+
+    - name: Ajouter les logs Nginx au filebeat.yml (input dédié)
+      ansible.builtin.lineinfile:
+        path: /etc/filebeat/filebeat.yml
+        line: "      - /var/log/nginx/starfleet_*.log"
+        insertafter: "paths:"
+      notify: Redémarrer filebeat
+  tags: [webapp]

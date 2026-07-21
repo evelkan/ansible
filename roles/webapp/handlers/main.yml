@@ -1,0 +1,10 @@
+---
+- name: Redémarrer nginx
+  ansible.builtin.systemd:
+    name: nginx
+    state: restarted
+
+- name: Redémarrer filebeat
+  ansible.builtin.systemd:
+    name: filebeat
+    state: restarted

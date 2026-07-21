@@ -1,0 +1,24 @@
+---
+# Job 1.5b - Copie un fichier simple depuis le contrôleur vers les cibles
+- name: Copier monfichier.txt vers /tmp
+  hosts: all_servers
+  become: true
+  tasks:
+    - name: Copier le fichier
+      ansible.builtin.copy:
+        src: ../files/monfichier.txt
+        dest: /tmp/monfichier.txt
+        owner: root
+        group: root
+        mode: '0644'
+        backup: true
+
+    - name: Vérifier que le fichier existe bien
+      ansible.builtin.stat:
+        path: /tmp/monfichier.txt
+      register: fichier_copie
+
+    - name: Confirmer la copie
+      ansible.builtin.debug:
+        msg: "Fichier copié avec succès sur {{ inventory_hostname }}"
+      when: fichier_copie.stat.exists

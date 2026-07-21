@@ -1,0 +1,16 @@
+---
+# Rôle hardening_base : regroupe toutes les mesures de durcissement du Job 2 et 3
+- name: Utilisateurs et groupes
+  ansible.builtin.import_tasks: users.yml
+
+- name: Firewall
+  ansible.builtin.import_tasks: firewall.yml
+
+- name: SSH
+  ansible.builtin.import_tasks: ssh.yml
+
+- name: Services inutiles
+  ansible.builtin.import_tasks: services.yml
+
+- name: Noyau et mots de passe
+  ansible.builtin.import_tasks: kernel_and_pam.yml

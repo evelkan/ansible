@@ -1,0 +1,29 @@
+# filebeat.yml généré par Ansible pour {{ inventory_hostname }}
+
+filebeat.modules:
+  - module: system
+    syslog:
+      enabled: true
+    auth:
+      enabled: true
+
+  - module: auditd
+    log:
+      enabled: {{ 'true' if ansible_facts.packages is defined and 'auditd' in ansible_facts.packages else 'false' }}
+
+filebeat.inputs:
+  - type: log
+    enabled: true
+    paths:
+      - /var/log/nginx/*.log
+
+# Destination fictive pour le TP (à remplacer par un vrai Logstash/ES en prod)
+output.logstash:
+  hosts: ["logs.starfleet.local:5044"]
+
+logging.level: info
+logging.to_files: true
+logging.files:
+  path: /var/log/filebeat
+  name: filebeat
+  keepfiles: 7

@@ -1,0 +1,10 @@
+---
+# Job 3.4 - Utilisation du rôle hardening_base
+# Regroupe tout le hardening du Job 2 & 3 en un seul rôle réutilisable.
+- name: Appliquer le hardening complet via le rôle
+  hosts: all_servers
+  become: true
+  vars:
+    ansible_admin_password_hash: "$6$rounds=656000$exampleSaltValue$REMPLACE_MOI_PAR_UN_VRAI_HASH"
+  roles:
+    - hardening_base

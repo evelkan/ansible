@@ -1,0 +1,39 @@
+---
+# Job 2.2 - Durcissement SSH
+# IMPORTANT : on ouvre d'abord le firewall sur le nouveau port SSH (via handler
+# ordonné) AVANT de redémarrer sshd, pour ne jamais se couper l'accès.
+- name: Durcir la configuration SSH
+  hosts: all_servers
+  become: true
+  vars:
+    new_ssh_port: "{{ new_ssh_port | default(2002) }}"
+  tasks:
+    - name: Sauvegarder la config actuelle
+      ansible.builtin.copy:
+        src: /etc/ssh/sshd_config
+        dest: /etc/ssh/sshd_config.bak
+        remote_src: true
+        force: false
+
+    - name: Autoriser le nouveau port SSH dans le firewall AVANT de couper l'ancien
+      community.general.ufw:
+        rule: allow
+        port: "{{ new_ssh_port }}"
+        proto: tcp
+      when: ansible_facts['os_family'] == "Debian"
+
+    - name: Déployer le nouveau sshd_config
+      ansible.builtin.template:
+        src: ../roles/hardening_base/templates/sshd_config.j2
+        dest: /etc/ssh/sshd_config
+        owner: root
+        group: root
+        mode: '0600'
+        validate: '/usr/sbin/sshd -t -f %s'
+      notify: Redémarrer SSH
+
+  handlers:
+    - name: Redémarrer SSH
+      ansible.builtin.service:
+        name: "{{ 'sshd' if ansible_facts['os_family'] == 'RedHat' else 'ssh' }}"
+        state: restarted

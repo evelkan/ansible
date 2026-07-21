@@ -1,0 +1,31 @@
+---
+# Job 4.3 - Utilisation d'Ansible Vault
+#
+# Étapes CLI (à faire une seule fois, avant de lancer ce playbook) :
+#   cp vault/secrets.yml.example vault/secrets.yml
+#   ansible-vault encrypt vault/secrets.yml
+#   # Ansible demande un mot de passe de coffre-fort -> à retenir/stocker
+#
+# Puis lancement avec :
+#   ansible-playbook playbooks/15_vault_demo.yml --ask-vault-pass
+#   (ou --vault-password-file .vault_pass si tu stockes le mdp dans un fichier
+#    LOCAL non versionné, protégé par les droits Unix)
+#
+- name: Démonstration Ansible Vault
+  hosts: dbservers
+  become: true
+  vars_files:
+    - ../vault/secrets.yml
+  tasks:
+    - name: Utiliser un secret chiffré sans jamais l'afficher en clair dans les logs
+      ansible.builtin.debug:
+        msg: "Clé API chargée avec succès (valeur masquée par no_log)"
+      no_log: true
+
+    - name: Exemple d'utilisation du mot de passe dans une tâche réelle
+      ansible.builtin.lineinfile:
+        path: /etc/myapp/db_credentials.conf
+        line: "DB_PASSWORD={{ db_password }}"
+        create: true
+        mode: '0600'
+      no_log: true

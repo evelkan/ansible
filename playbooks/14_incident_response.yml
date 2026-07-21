@@ -1,0 +1,70 @@
+---
+# Job 4.2 - Scénario de réponse à incident (simulé)
+#
+# Préparation manuelle avant lancement, sur poste1 par exemple :
+#   ssh -p 2002 admin@192.168.1.100
+#   sudo touch /tmp/malicious_script.sh
+#
+- name: Simulation de réponse à incident
+  hosts: webservers
+  become: true
+  vars:
+    suspect_file: /tmp/malicious_script.sh
+    quarantine_dir: /var/quarantine
+    compromised_service: nginx
+    incident_log: /home/admin/incident_report.log   # sur le CONTRÔLEUR
+  tasks:
+    - name: Détecter la présence du fichier suspect
+      ansible.builtin.stat:
+        path: "{{ suspect_file }}"
+      register: suspect_stat
+
+    - name: Réagir si le fichier suspect est détecté
+      when: suspect_stat.stat.exists
+      block:
+        - name: Créer le répertoire de quarantaine
+          ansible.builtin.file:
+            path: "{{ quarantine_dir }}"
+            state: directory
+            mode: '0700'
+
+        - name: Arrêter le service potentiellement compromis
+          ansible.builtin.systemd:
+            name: "{{ compromised_service }}"
+            state: stopped
+          failed_when: false
+
+        - name: Déplacer le fichier suspect en quarantaine
+          ansible.builtin.command: >
+            mv {{ suspect_file }} {{ quarantine_dir }}/{{ suspect_file | basename }}.{{ ansible_date_time.epoch }}
+          changed_when: true
+
+        - name: Collecter les 50 dernières lignes de logs système
+          ansible.builtin.shell: journalctl -n 50 --no-pager
+          register: recent_logs
+          changed_when: false
+
+        - name: Collecter la liste des processus en cours
+          ansible.builtin.command: ps aux
+          register: process_list
+          changed_when: false
+
+        - name: Écrire le rapport d'incident sur le contrôleur
+          ansible.builtin.lineinfile:
+            path: "{{ incident_log }}"
+            line: >
+              [{{ ansible_date_time.iso8601 }}] INCIDENT sur {{ inventory_hostname }} :
+              fichier suspect détecté et mis en quarantaine,
+              service {{ compromised_service }} arrêté.
+            create: true
+          delegate_to: localhost
+
+      rescue:
+        - name: Notifier un échec de traitement de l'incident
+          ansible.builtin.lineinfile:
+            path: "{{ incident_log }}"
+            line: >
+              [{{ ansible_date_time.iso8601 }}] ERREUR lors du traitement de
+              l'incident sur {{ inventory_hostname }}, intervention manuelle requise.
+            create: true
+          delegate_to: localhost

@@ -1,0 +1,7 @@
+---
+# Job 3.1 - Déploiement de Filebeat
+- name: Déployer et configurer Filebeat
+  hosts: all_servers
+  become: true
+  roles:
+    - filebeat_role

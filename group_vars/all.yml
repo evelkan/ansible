@@ -1,0 +1,5 @@
+---
+# Variables globales appliquées à tout l'inventaire
+ansible_admin_user: ansible_admin
+new_ssh_port: 2002
+timezone: "Europe/Paris"

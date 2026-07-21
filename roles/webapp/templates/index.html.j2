@@ -1,0 +1,12 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <title>Starfleet - Déployé par Ansible</title>
+</head>
+<body>
+    <h1>Bienvenue sur {{ inventory_hostname }}</h1>
+    <p>Cette page a été déployée automatiquement par Ansible.</p>
+    <p>Serveur : {{ ansible_facts['distribution'] }} {{ ansible_facts['distribution_version'] }}</p>
+</body>
+</html>

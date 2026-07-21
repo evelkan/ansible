@@ -1,0 +1,13 @@
+# Clés privées SSH
+*.pem
+*_rsa
+*_rsa.pub
+private_key
+
+# Mot de passe vault en clair (si tu en as un stocké quelque part)
+vault_pass.txt
+.vault_pass
+
+# Fichiers temporaires
+*.retry
+*.log

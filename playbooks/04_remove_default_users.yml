@@ -1,0 +1,23 @@
+---
+# Job 2.1a - Supprime les comptes système par défaut jugés à risque
+# Comptes ciblés classiquement : games, lp, news, uucp, gnats (Debian) ;
+# on ne touche jamais à root, l'utilisateur de connexion courant, ou daemon/bin
+# (nécessaires au fonctionnement du système).
+- name: Nettoyer les utilisateurs par défaut inutiles
+  hosts: all_servers
+  become: true
+  vars:
+    users_to_remove:
+      - games
+      - news
+      - uucp
+      - gnats
+      - lp
+  tasks:
+    - name: Supprimer les utilisateurs à risque (si présents)
+      ansible.builtin.user:
+        name: "{{ item }}"
+        state: absent
+        remove: true
+      loop: "{{ users_to_remove }}"
+      failed_when: false   # ne bloque pas si l'utilisateur n'existe pas déjà

@@ -1,0 +1,13 @@
+---
+new_ssh_port: 2002
+ansible_admin_user: ansible_admin
+users_to_remove:
+  - games
+  - news
+  - uucp
+  - gnats
+  - lp
+services_to_disable:
+  - cups
+  - avahi-daemon
+  - bluetooth
